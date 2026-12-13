@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { device, FOOTAGES } from '../src/index.js';
-import { SR, TICK, play, energy, frequency, checkDescriptor, checkPresets } from './contract.mjs';
+import { device, FOOTAGES, Voices } from '../src/index.js';
+import { SR, TICK, play, energy, frequency, checkDescriptor, checkPresets, checkVoices } from './contract.mjs';
 
 test('the device follows the tracker contract', () => {
   checkDescriptor(device);
@@ -33,4 +33,14 @@ test('8\' alone plays the note; rotary fast moves more than slow; S overrides', 
   d.command('H', 0x47);
   assert.equal(d.override, 1);
   assert.equal(d.voices.filter((v) => v.active).length, 3);
+});
+
+test('Voices plays it polyphonically, outside a tracker', () => {
+  checkVoices(Voices, device);
+});
+
+test('the editor builds controls with the kit it is given', async () => {
+  const editor = (await import('../src/editor.js')).default;
+  assert.equal(editor.id, device.id);
+  assert.equal(typeof editor.build, 'function');
 });

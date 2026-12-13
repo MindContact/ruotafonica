@@ -1,5 +1,7 @@
 # ruotafonica
 
+*[Italiano](README.it.md)*
+
 A tonewheel organ in plain JavaScript, stereo, as a tracker device, in the
 style of the electromechanical organs of the 1950s and 60s: nine drawbars of
 sine tonewheels, percussion on the second or third harmonic, key click, the
@@ -17,6 +19,10 @@ browser and in Node, where you can test and render offline. Born inside
 | Module | What it exports |
 |---|---|
 | `src/device.js` | the tracker device (default export) and `FOOTAGES`, the names of the nine drawbars |
+| `src/voices.js` | `Voices`, `TICK_RATE`: the device played with several voices, outside a tracker. `setInstrument(fields)`, `setPreset(name)`, `configure(settings)`, `noteOn(note, velocity)`, `noteOff(note)`, `allNotesOff()`, `command(letter, param)`, `bend`, `gain`, `render(left, right, n)` |
+| `src/worklet.js` | the AudioWorklet processor `'ruotafonica'`: `Voices` behind a message port |
+| `src/node.js` | `createRuotafonicaNode(ctx, { voices })`: loads the worklet, returns the node |
+| `src/editor.js` | the instrument editor for a host page (default export): `{ id, build(kit, instrument) }` |
 | `src/dsp.js` | the pieces it is built from: a state-variable filter, noise |
 
 ## As a tracker device
@@ -52,6 +58,53 @@ synth.noteOff();
 
 Commands: `Hxy` on the note row plays a chord (the note, +x and +y
 semitones); `Sxx` sets the rotary: `S00` slow, `S01` fast, `S02` brake.
+
+## In a page
+
+`src/node.js` loads the worklet and gives back an `AudioWorkletNode` that
+plays the device with several voices, no tracker needed:
+
+```js
+import { createRuotafonicaNode } from './ruotafonica/src/node.js';
+
+const ctx = new AudioContext();
+const node = await createRuotafonicaNode(ctx, { voices: 8 });
+node.connect(ctx.destination);
+node.port.postMessage({ type: 'preset', name: 'Organ jazz' });
+node.port.postMessage({ type: 'noteOn', note: 60, velocity: 0.9 });
+node.port.postMessage({ type: 'noteOff', note: 60 });
+```
+
+The messages: `instrument` (the fields of the table above), `preset`,
+`configure`, `noteOn`, `noteOff`, `allNotesOff`, `command`, `bend`, `gain`;
+they are listed at the top of `src/worklet.js`.
+
+Without a worklet (in Node, in a test, in your own processor) use `Voices`:
+
+```js
+import { Voices } from './ruotafonica/src/index.js';
+
+const voices = new Voices(48000, { voices: 8 });
+voices.setPreset('Organ jazz');
+voices.noteOn(60);
+voices.render(left, right, 128);        // stereo, overwrites the buffers
+voices.noteOff(60);
+```
+
+## As a plugin
+
+A host that speaks Hexline's device interface takes two modules: the device
+(`src/device.js`, pure computation, for the audio thread) and the editor of
+its instrument (`src/editor.js`, DOM, for the page). The editor exports
+`{ id, build(kit, instrument) }`: `build` returns the controls, made with
+the `kit` the host passes (`kit.range`, `kit.select`, `kit.section`...,
+described in Hexline's `docs/devices.md`), so it carries no styles and no
+framework. In Hexline the two lines are:
+
+```js
+import tonewheel from '../../lib/ruotafonica/src/device.js';     // src/devices/index.js
+import tonewheel from '../../lib/ruotafonica/src/editor.js';     // src/devices/editors.js
+```
 
 ## Development
 
