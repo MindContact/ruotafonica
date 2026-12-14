@@ -16,6 +16,14 @@
     "test": "node --test test/",
     "demo": "node tools/serve.mjs 8151"
   },
+  "keywords": ["organ", "tonewheel", "synth", "tracker", "audioworklet", "webaudio"],
   "author": "MindContact | Roberto Luttino",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MindContact/ruotafonica.git"
+  },
+  "homepage": "https://github.com/MindContact/ruotafonica#readme",
+  "bugs": "https://github.com/MindContact/ruotafonica/issues",
   "engines": { "node": ">=18" }
 }
